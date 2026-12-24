@@ -1,5 +1,7 @@
 package com.github.radiant.ezclans.db;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -8,6 +10,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.UUID;
 import java.util.logging.Level;
+
+import org.bukkit.configuration.InvalidConfigurationException;
 
 import com.github.radiant.ezclans.EzClans;
 import com.github.radiant.ezclans.core.Clan;
@@ -22,7 +26,16 @@ public class DBYml implements IDBConnector {
 	
 	public DBYml(EzClans plugin) {
 		clans = new CustomConfig(plugin, "clans.yml");
-		clans.reloadCustomConfig(false);
+		try {
+			clans.loadOrThrow();
+			if (new File(plugin.getDataFolder(), "clans.yml").exists() && !clans.getCustomConfig(false).isList("clans")) {
+				throw new IOException("there is no list of clans in it");
+			}
+		}
+		catch (IOException | InvalidConfigurationException exception) {
+			//going on would mean no clans, and the next save would overwrite them all
+			throw new IllegalStateException("Can't read clans.yml, EzClans stays off to protect it. Repair the file or take one from the folder backups", exception);
+		}
 		clans.scheduleBackup(2000, 36000);
 	}
 

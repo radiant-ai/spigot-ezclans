@@ -50,7 +50,9 @@ public class EzClans extends JavaPlugin {
 	
 	public void onDisable() {
 		EzLogs.flush();
-		db.saveClans(Clans.clans);
+		if (db != null) {
+			db.saveClans(Clans.clans);
+		}
 	}
 	
 	private void registerCommands() {
@@ -83,6 +85,11 @@ public class EzClans extends JavaPlugin {
 	private void enableSerialization() {
 		ConfigurationSerialization.registerClass(Clan.class, "Clan");
 		ConfigurationSerialization.registerClass(ClanMember.class, "Clan");
+	}
+	
+	/** For changes that must not be lost in a crash before the next regular save. */
+	public void saveSoon() {
+		Bukkit.getScheduler().runTaskAsynchronously(this, () -> db.saveClans(Clans.getClans()));
 	}
 	
 	public boolean reload() {

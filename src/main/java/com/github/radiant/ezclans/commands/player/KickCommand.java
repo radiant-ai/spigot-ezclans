@@ -33,6 +33,7 @@ public class KickCommand extends ACommand{
 		if (member == null) {
 			throw new CommandException(Lang.getLang("not_in_clan"));
 		}
+		Takeovers.getRunning(member.getClan()); //may end a vote and change the ranks, so before looking at them
 		if (!member.isLeader() && !member.isModerator()) {
 			throw new CommandException(Lang.getLang("not_leader_or_moderator"));
 		}

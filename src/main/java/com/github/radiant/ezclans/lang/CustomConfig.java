@@ -10,6 +10,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -48,6 +49,16 @@ public class CustomConfig {
 	 	    	e.printStackTrace();
 	 	    }
 	    }
+	}
+	
+	/** Unlike {@link #reloadCustomConfig}, does not go on with an empty config if the file can't be read. */
+	public void loadOrThrow() throws IOException, InvalidConfigurationException {
+		customConfigFile = new File(plugin.getDataFolder(), name);
+		YamlConfiguration loaded = new YamlConfiguration();
+		if (customConfigFile.exists()) {
+			loaded.load(customConfigFile);
+		}
+		customConfig = loaded;
 	}
 	
 	public FileConfiguration getCustomConfig(boolean copyDefaults) {

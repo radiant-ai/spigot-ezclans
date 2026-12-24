@@ -19,8 +19,8 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 /**
  * Replacing a leader who no longer plays. An active moderator, or any active member if there is no active
- * moderator, starts a vote. It always runs its full time and passes if more than half of those who may vote
- * said aye. The leader coming back cancels it. Main thread only.
+ * moderator, starts a vote. It passes as soon as more than half of those who may vote said aye, at once if there
+ * is nobody else, and fails when its time is over. The leader coming back cancels it. Main thread only.
  */
 public class Takeovers {
 	private static final int CHECK_INTERVAL_TICKS = 1200;
@@ -49,6 +49,9 @@ public class Takeovers {
 		Clan clan = member.getClan();
 		clan.setTakeover(new TakeoverVote(member.getUuid(), System.currentTimeMillis(), member.isModerator()));
 		log(clan, "started by "+member.getName()+" to replace "+clan.getLeader().getName());
+		if (getRunning(clan) == null) {
+			return; //nobody else to ask
+		}
 		for (ClanMember cm : clan.getMembers()) {
 			sendNotice(cm);
 		}
@@ -74,6 +77,7 @@ public class Takeovers {
 		log(clan, member.getName()+" voted "+(aye ? "aye" : "nay"));
 		clan.clanMessage(String.format(Lang.getLang(aye ? "takeover_voted_yes" : "takeover_voted_no"),
 				member.getName(), countAyes(clan, vote), votesNeeded(clan, vote)));
+		getRunning(clan);
 	}
 
 	/** The vote of this clan after ending it if it is over, null if there is none. */
@@ -95,7 +99,7 @@ public class Takeovers {
 			clan.clanMessage(String.format(Lang.getLang("takeover_leader_back"), clan.getLeader().getName()));
 			return null;
 		}
-		if (System.currentTimeMillis() < getEnd(vote)) {
+		if (countAyes(clan, vote) < votesNeeded(clan, vote) && System.currentTimeMillis() < getEnd(vote)) {
 			return vote;
 		}
 		finish(clan, vote, candidate);
@@ -146,10 +150,13 @@ public class Takeovers {
 	}
 
 	/** Explains the rules to a member who may start a vote, with a button that does it. */
-	public static void sendStartConfirmation(Player player, Clan clan) {
-		player.sendMessage(String.format(Lang.getLang("takeover_confirm"), clan.getLeader().getName(), Clans.takeoverVoteDays));
+	public static void sendStartConfirmation(Player player, ClanMember member) {
+		Clan clan = member.getClan();
+		TakeoverVote planned = new TakeoverVote(member.getUuid(), System.currentTimeMillis(), member.isModerator());
+		boolean alone = votesNeeded(clan, planned) == 1;
+		player.sendMessage(String.format(Lang.getLang(alone ? "takeover_confirm_alone" : "takeover_confirm"), clan.getLeader().getName(), Clans.takeoverVoteDays));
 		player.sendMessage(Component.textOfChildren(
-				button("takeover_button_start", "/clan takeover confirm"),
+				button(alone ? "takeover_button_alone" : "takeover_button_start", "/clan takeover confirm"),
 				Component.text("  "),
 				text(Lang.getLang("takeover_how_to_start"))));
 	}
@@ -174,6 +181,7 @@ public class Takeovers {
 		oldLeader.setModerator();
 		log(clan, "passed with "+ayes+" of "+needed+" votes needed, leader "+oldLeader.getName()+" -> "+candidate.getName());
 		clan.clanMessage(String.format(Lang.getLang("takeover_passed"), candidate.getName(), oldLeader.getName()));
+		EzClans.plugin.saveSoon();
 	}
 
 	private static boolean hasActiveModerator(Clan clan, long at) {

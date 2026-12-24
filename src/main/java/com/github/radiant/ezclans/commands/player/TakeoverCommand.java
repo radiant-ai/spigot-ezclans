@@ -47,7 +47,7 @@ public class TakeoverCommand extends ACommand {
 			}
 			else if (action.isEmpty()) {
 				Takeovers.checkCanStart(member);
-				Takeovers.sendStartConfirmation(p, clan);
+				Takeovers.sendStartConfirmation(p, member);
 			}
 			else {
 				Takeovers.start(member);

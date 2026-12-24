@@ -21,7 +21,13 @@ public class LoginEvent implements Listener {
             return;
         }
         member.setName(player.getName());
-        member.setLastSeen(System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        boolean returned = !member.isActive(now);
+        member.setLastSeen(now);
+        if (returned) {
+            //a leader who is back must not count as absent after a crash
+            EzClans.plugin.saveSoon();
+        }
         Bukkit.getScheduler().runTaskLater(EzClans.plugin, () -> {
             //may have left the server or the clan meanwhile
             ClanMember current = Clans.getMember(player.getUniqueId());
