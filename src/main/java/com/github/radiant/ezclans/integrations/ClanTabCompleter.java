@@ -34,12 +34,10 @@ public class ClanTabCompleter implements TabCompleter {
 				}
 				else if (args.length == 2) {
 					if (args[0].equals("info")) { //handle info
-						if (args[1].isEmpty()) {
-							return Clans.getClanNames("");
-						}
-						else {
-							return Clans.getClanNames(args[1]);
-						}
+						return Clans.getActiveClanNames(args[1]);
+					}
+					else if (cmd.getName().equals("clan") && args[0].equals("takeover")) {
+						return List.of("yes", "no");
 					}
 					else if (args[0].equals("balance")) {
 						List<String> ll = new LinkedList<String>();

@@ -9,6 +9,7 @@ import com.github.radiant.ezclans.commands.ACommand;
 import com.github.radiant.ezclans.commands.CommandException;
 import com.github.radiant.ezclans.core.ClanMember;
 import com.github.radiant.ezclans.core.Clans;
+import com.github.radiant.ezclans.core.Takeovers;
 import com.github.radiant.ezclans.lang.Lang;
 
 public class KickCommand extends ACommand{
@@ -45,6 +46,9 @@ public class KickCommand extends ACommand{
 		}
 		if (member.isModerator() && (kicked.isModerator() || kicked.isLeader())) {
 			throw new CommandException(Lang.getLang("kick_not_enough"));
+		}
+		if (member.isModerator() && Takeovers.isVoter(kicked)) {
+			throw new CommandException(Lang.getLang("takeover_kick"));
 		}
 		if (member.getClan().removeMember(kicked)) {
 			Player kickedPlayer = Bukkit.getServer().getPlayer(kicked.getUuid());

@@ -43,6 +43,7 @@ public class CommandManager {
 		pcommands.put("promote", SetmoderatorCommand.class);
 		pcommands.put("demote", RemovemoderatorCommand.class);
 		pcommands.put("setleader", SetleaderCommand.class);
+		pcommands.put("takeover", TakeoverCommand.class);
 		pcommands.put("storage", StorageCommand.class);
 		pcommands.put("s", StorageCommand.class);
 		pcommands.put("balance", BalanceCommand.class);

@@ -8,6 +8,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 
+import com.github.radiant.ezclans.EzClans;
 import com.github.radiant.ezclans.lang.Lang;
 
 import net.md_5.bungee.api.ChatColor;
@@ -30,6 +31,8 @@ public class Clans {
 	public static boolean useLegacySerialization;
 	public static boolean storageEnabled = true;
 	public static boolean clanPvpProtection = true;
+	public static int inactiveDays = 90;
+	public static int takeoverVoteDays = 7;
 	
 	public static void loadConfig(FileConfiguration config) {
 		clanCost = (List<Integer>) config.getList("clan_creation_cost");
@@ -42,6 +45,8 @@ public class Clans {
 		useLegacySerialization = config.getBoolean("use_legacy_serialization", false);
 		storageEnabled = config.getBoolean("storage_enabled", true);
 		clanPvpProtection = config.getBoolean("clan_pvp_protection", true);
+		inactiveDays = config.getInt("clan_inactive_days", 90);
+		takeoverVoteDays = config.getInt("clan_takeover_vote_days", 7);
 	}
 	
 	public static void addClan(Clan c) {
@@ -149,25 +154,39 @@ public class Clans {
 		msgInfoMember(clan, p);
 	}
 	
-	public static int clanNumber() {
-		return clans.size();
+	/** Clans with at least one active member. Uses only what is in memory. */
+	public static List<Clan> getActiveClans() {
+		return clans.values().stream().filter(Clan::isActive).toList();
+	}
+	
+	/** Fills in missing last seen dates, so that later nothing has to wait for player files. */
+	public static void loadLastSeen() {
+		long start = System.nanoTime();
+		int count = 0;
+		for (Clan clan : clans.values()) {
+			for (ClanMember member : clan.getMembers()) {
+				member.getLastSeen();
+				count++;
+			}
+		}
+		EzClans.plugin.getLogger().info("Last seen dates of "+count+" clan members ready in "+(System.nanoTime() - start)/1000000+" ms");
 	}
 	
 	public static void sendClanList(CommandSender s, int page) {
-		int maxPages = (int) Math.ceil(((double) clanNumber())/clansPerPage);
+		List<Clan> activeClans = getActiveClans();
+		int maxPages = Math.max(1, (int) Math.ceil(((double) activeClans.size())/clansPerPage));
 		if (page > maxPages) {
 			page = maxPages;
 		}
 		else if (page <= 0) {
 			page = 1;
 		}
-		Iterator<Entry<UUID, Clan>> it = clans.entrySet().iterator();
+		Iterator<Clan> it = activeClans.iterator();
 		int i = 0;
 		s.sendMessage(Lang.getLang("list_list")+" "+String.format(Lang.getLang("page"), Integer.toString(page), Integer.toString(maxPages))+":");
 	    while (it.hasNext() && i<page*clansPerPage) {
-	        Entry<UUID, Clan> pair = it.next();
+	        Clan clan = it.next();
 	        if (i >= (page-1)*clansPerPage) {
-	        	Clan clan = pair.getValue();
 	        	TextComponent msg = new TextComponent(Lang.colorString(clan.shortEntry()));
 	        	msg.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, TextComponent.fromLegacyText(Lang.getLang("click_to_info")+" "+Lang.colorString(clan.getName()))));
 	        	msg.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/clan info "+ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', clan.getName())).trim()));
@@ -179,11 +198,17 @@ public class Clans {
 	}
 	
 	public static List<String> getClanNames(String startsWith) {
+		return getClanNames(clans.values(), startsWith);
+	}
+	
+	public static List<String> getActiveClanNames(String startsWith) {
+		return getClanNames(getActiveClans(), startsWith);
+	}
+	
+	private static List<String> getClanNames(Collection<Clan> from, String startsWith) {
 		List<String> clanList = new LinkedList<String>();
-		Iterator<Entry<UUID, Clan>> it = clans.entrySet().iterator();
-	    while (it.hasNext()) {
-	        Entry<UUID, Clan> pair = it.next();
-	        String name = pair.getValue().getName();
+	    for (Clan clan : from) {
+	        String name = clan.getName();
 	        if (ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', name)).trim().startsWith(startsWith)) {
 	        	clanList.add(ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', name)).trim());
 	        }

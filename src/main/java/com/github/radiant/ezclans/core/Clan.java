@@ -30,6 +30,7 @@ public class Clan implements Cloneable, ConfigurationSerializable {
 	private Inventory storage;
 	private String loginMessage;
 	private String color;
+	private volatile TakeoverVote takeover;
 	
 	public Clan(String name) {
 		super();
@@ -127,6 +128,14 @@ public class Clan implements Cloneable, ConfigurationSerializable {
 		this.color = color;
 	}
 
+	public TakeoverVote getTakeover() {
+		return takeover;
+	}
+
+	public void setTakeover(TakeoverVote takeover) {
+		this.takeover = takeover;
+	}
+
 	public UUID getId() {
 		return id;
 	}
@@ -149,6 +158,12 @@ public class Clan implements Cloneable, ConfigurationSerializable {
 
 	public void setHome(Location home) {
 		this.home = home.clone();
+	}
+
+	/** Whether any member was on the server within the configured number of days. */
+	public boolean isActive() {
+		long now = System.currentTimeMillis();
+		return members.stream().anyMatch(m -> m.isActive(now));
 	}
 
 	public int clanSize() {
@@ -360,6 +375,10 @@ public class Clan implements Cloneable, ConfigurationSerializable {
 		}
 		result.put("color", color);
 		result.put("loginMessage", loginMessage);
+		TakeoverVote vote = takeover;
+		if (vote != null) {
+			result.put("takeover", vote.serialize());
+		}
 		return result;
 	}
 	
@@ -426,6 +445,7 @@ public class Clan implements Cloneable, ConfigurationSerializable {
 		}
 		result.setMembers(memberList);
 		result.setLeader(leaderMember);
+		result.setTakeover(TakeoverVote.deserialize(map.get("takeover")));
 		return result;
 	}
 

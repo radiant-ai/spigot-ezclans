@@ -10,6 +10,7 @@ import com.github.radiant.ezclans.commands.CommandManager;
 import com.github.radiant.ezclans.core.Clan;
 import com.github.radiant.ezclans.core.ClanMember;
 import com.github.radiant.ezclans.core.Clans;
+import com.github.radiant.ezclans.core.Takeovers;
 import com.github.radiant.ezclans.db.DBYml;
 import com.github.radiant.ezclans.db.IDBConnector;
 import com.github.radiant.ezclans.events.ChatEvent;
@@ -44,6 +45,7 @@ public class EzClans extends JavaPlugin {
 		CommandManager.initialize(this);
 		EzLogs.initialize(this);
 		registerEvents();
+		Takeovers.initialize(this);
 	}
 	
 	public void onDisable() {
@@ -75,6 +77,7 @@ public class EzClans extends JavaPlugin {
 	private void loadDB() {
 		db = new DBYml(this);
 		db.loadClans();
+		Clans.loadLastSeen();
 	}
 	
 	private void enableSerialization() {

@@ -20,3 +20,5 @@ clan_loginmessage_max: 100
 use_legacy_serialization: false
 storage_enabled: true
 clan_pvp_protection: true
+clan_inactive_days: 90
+clan_takeover_vote_days: 7

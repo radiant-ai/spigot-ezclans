@@ -55,6 +55,7 @@ public class HelpCommand extends ACommand {
 			break;
 		case 3:
 			sender.sendMessage(Lang.getLang("help_setleader"));
+			sender.sendMessage(Lang.getLang("help_takeover"));
 			sender.sendMessage(Lang.getLang("help_online"));
 			sender.sendMessage(Lang.getLang("help_balance"));
 			sender.sendMessage(Lang.getLang("help_upgrade"));
