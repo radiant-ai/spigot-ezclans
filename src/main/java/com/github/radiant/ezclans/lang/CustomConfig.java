@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.UnsupportedEncodingException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
@@ -60,7 +62,10 @@ public class CustomConfig {
 	        return;
 	    }
 	    try {
-	    	customConfig.save(customConfigFile);
+	    	//first into another file, so that a crash while writing can't leave half a file
+	    	File written = new File(customConfigFile.getPath()+".tmp");
+	    	customConfig.save(written);
+	    	Files.move(written.toPath(), customConfigFile.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 	    } catch (IOException ex) {
 	        plugin.getLogger().log(Level.SEVERE, "Could not save config to " + customConfigFile, ex);
 	    }

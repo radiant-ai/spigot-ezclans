@@ -18,6 +18,9 @@ import com.github.radiant.ezclans.commands.admin.StorageAdminCommand;
 
 public class CommandManager {
 	
+	//escaped, because these letters were once lost when the file was saved in another encoding
+	private static final String LETTERS = "\\w\\u0410-\\u042F\\u0430-\\u044F\\u0401\\u0451"; //A-Я, а-я, Ё, ё
+	
 	private static EzClans plugin = null;
 	private static Map<String, Map<String, Class<? extends ACommand>>> commands = new HashMap<String, Map<String, Class<? extends ACommand>>>();
 	
@@ -102,7 +105,7 @@ public class CommandManager {
 	public static boolean legalName(String name) {
 		String strippedName = stripColor(name);
 		if (strippedName.length() <= 28) {
-			if (strippedName.matches("[\\w�-��-�\"\'\\-�� &]+")) {
+			if (strippedName.matches("["+LETTERS+"\"'\\- &]+")) {
 				return true;
 			}
 		}
@@ -112,7 +115,7 @@ public class CommandManager {
 	public static boolean legalTag(String name) {
 		String strippedName = stripColor(name);
 		if (strippedName.length() <= 12) {
-			if (strippedName.matches("[\\w�-��-�\"\'\\-�� &\u0021-\uFFFC]+")) {
+			if (strippedName.matches("["+LETTERS+"\"'\\- &\u0021-\uFFFC]+")) {
 				return true;
 			}
 		}

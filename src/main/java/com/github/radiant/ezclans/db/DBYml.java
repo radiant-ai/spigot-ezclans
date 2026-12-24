@@ -18,6 +18,7 @@ import com.github.radiant.ezclans.lang.CustomConfig;
 public class DBYml implements IDBConnector {
 
 	public CustomConfig clans;
+	private final List<Map<String, Object>> unreadable = new ArrayList<Map<String, Object>>();
 	
 	public DBYml(EzClans plugin) {
 		clans = new CustomConfig(plugin, "clans.yml");
@@ -26,22 +27,29 @@ public class DBYml implements IDBConnector {
 	}
 
 	@Override
-	public void loadClans() {
-		List<HashMap<String, Object>> list = (List<HashMap<String, Object>>) clans.getCustomConfig(false).get("clans");
+	public synchronized void loadClans() {
 		Map<UUID, Clan> result = new HashMap<UUID, Clan>();
-		if (list != null) {
-			for (HashMap<String, Object> clanMap : list) {
-				try {
-					Clan clan = Clan.deserialize(clanMap);
-					result.put(clan.getId(), clan);
-				}
-				catch (Exception exception) {
-					EzClans.plugin.getLogger().log(Level.WARNING, "Failed to load clan: " + clanMap.get("name"));
-				}
+		unreadable.clear();
+		for (Map<String, Object> clanMap : getSavedClans()) {
+			try {
+				Clan clan = Clan.deserialize(clanMap);
+				result.put(clan.getId(), clan);
 			}
-			refreshMembers(result);
-			Clans.setClans(result);
+			catch (Exception exception) {
+				unreadable.add(clanMap);
+				EzClans.plugin.getLogger().log(Level.SEVERE, "Failed to load clan " + clanMap.get("name")
+						+ ". It is missing in the game, but its entry stays in clans.yml", exception);
+			}
 		}
+		refreshMembers(result);
+		Clans.setClans(result);
+	}
+	
+	/** The entries of clans.yml as they were loaded or last saved. */
+	@SuppressWarnings("unchecked")
+	private List<Map<String, Object>> getSavedClans() {
+		List<?> list = clans.getCustomConfig(false).getList("clans");
+		return list == null ? List.of() : (List<Map<String, Object>>) list;
 	}
 	
 	public void refreshMembers(Map<UUID, Clan> clans) {
@@ -56,28 +64,27 @@ public class DBYml implements IDBConnector {
 		Clans.setMembers(members);
 	}
 
+	/** A clan is never left out: if it can't be loaded or saved, its last good entry is written again. */
 	@Override
-	public boolean saveClans(Map<UUID, Clan> map) {
-		if (map != null && !map.isEmpty()) {
-			Iterator<Entry<UUID, Clan>> mapIterator = map.entrySet().iterator();
-			ArrayList<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
-			while (mapIterator.hasNext()) { 
-				Entry<UUID, Clan> mapElement = (Entry<UUID, Clan>)mapIterator.next();
-				try {
-					list.add(mapElement.getValue().serialize());
-				}
-				catch (Exception exception) {
-					EzClans.plugin.getLogger().log(Level.SEVERE, "Error saving clan " + mapElement.getValue().getName(), exception);
-				}
-	        }
-			clans.getCustomConfig(false).set("clans",list);
-			clans.saveCustomConfig();
-			
-			return true;
+	public synchronized boolean saveClans(Map<UUID, Clan> map) {
+		if (map == null || map.isEmpty()) {
+			return false;
 		}
-		
-		return false;
+		List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
+		for (Clan clan : new ArrayList<Clan>(map.values())) {
+			try {
+				list.add(clan.serialize());
+			}
+			catch (Exception exception) {
+				EzClans.plugin.getLogger().log(Level.SEVERE, "Error saving clan " + clan.getName() + ", keeping its last saved state", exception);
+				getSavedClans().stream()
+						.filter(saved -> clan.getId().toString().equals(saved.get("id")))
+						.findAny().ifPresent(list::add);
+			}
+		}
+		list.addAll(unreadable);
+		clans.getCustomConfig(false).set("clans", list);
+		clans.saveCustomConfig();
+		return true;
 	}
-	
-	
 }

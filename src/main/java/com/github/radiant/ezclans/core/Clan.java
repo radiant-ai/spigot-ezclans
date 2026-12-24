@@ -443,6 +443,9 @@ public class Clan implements Cloneable, ConfigurationSerializable {
 				leaderMember = mem;
 			}
 		}
+		if (leaderMember == null) {
+			throw new IllegalArgumentException("the leader "+leaderUUID+" is not among the members");
+		}
 		result.setMembers(memberList);
 		result.setLeader(leaderMember);
 		result.setTakeover(TakeoverVote.deserialize(map.get("takeover")));
