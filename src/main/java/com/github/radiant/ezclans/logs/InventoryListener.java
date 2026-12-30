@@ -134,9 +134,8 @@ public class InventoryListener implements Listener {
 
                         }
                     } else {
-                        if (slotItem == null || ((slotItem != null && slotItem.getType() == Material.AIR) || (slotItem != null && slotItem.equals(heldItem)))
-                                && slotItem.getAmount() < slotItem.getType().getMaxStackSize()) {
-                        	EzLogs.logStorage(player, slotItem.getType(), 1, "INSERT");
+                        if (isEmpty(slotItem) || slotItem.isSimilar(heldItem) && slotItem.getAmount() < slotItem.getMaxStackSize()) {
+                        	EzLogs.logStorage(player, heldItem.getType(), 1, "INSERT");
                             //RecordingQueue.addToQueue(ActionFactory.createItemStack(INSERT, slotItem, 1, slot, null,containerLoc, player));
 
                         }
@@ -164,8 +163,10 @@ public class InventoryListener implements Listener {
 
             // HALF 'N HALF
             case DOUBLE_CLICK: {
-                int amount = (heldItem == null) ? 0 :
-                        heldItem.getType().getMaxStackSize() - heldItem.getAmount();
+                if (isEmpty(heldItem)) {
+                    break;
+                }
+                int amount = heldItem.getMaxStackSize() - heldItem.getAmount();
 
                 ItemStack[] contents = event.getInventory().getStorageContents();
                 int length = contents.length;
@@ -174,7 +175,7 @@ public class InventoryListener implements Listener {
                     ItemStack is = contents[i];
 
                     int size = 0;
-                    if (is != null && (is.getType() != Material.AIR || is.equals(heldItem))) {
+                    if (is != null && is.isSimilar(heldItem)) {
                         size += is.getAmount();
                     }
                     amount = recordDeductTransfer("REMOVE",size,amount,heldItem,player);
@@ -210,7 +211,7 @@ public class InventoryListener implements Listener {
                         //RecordingQueue.addToQueue(ActionFactory.createItemStack(REMOVE, slotItem,slotItem.getAmount() - remaining, slot, null, containerLoc, player));
 
                     }
-                } else {
+                } else if (!isEmpty(slotItem)) {
                     int stackSize = slotItem.getType().getMaxStackSize();
                     int amount = slotItem.getAmount();
 
@@ -270,6 +271,10 @@ public class InventoryListener implements Listener {
             default:
                 // What the hell did you do
         }
+    }
+
+    private static boolean isEmpty(ItemStack item) {
+        return item == null || item.isEmpty();
     }
 
     private int recordDeductTransfer(String act, int size, int amount, ItemStack heldItem, Player player) {
